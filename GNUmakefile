@@ -150,15 +150,14 @@ CPUS ?= 1
 PORT7	:= $(shell expr $(GDBPORT) + 1)
 PORT80	:= $(shell expr $(GDBPORT) + 2)
 
-QEMUOPTS = -hda $(OBJDIR)/kern/kernel.img -serial mon:stdio -gdb tcp::$(GDBPORT)
+QEMUOPTS = -drive file=$(OBJDIR)/kern/kernel.img,format=raw,if=ide,index=0 -serial mon:stdio -gdb tcp::$(GDBPORT)
 QEMUOPTS += $(shell if $(QEMU) -nographic -help | grep -q '^-D '; then echo '-D qemu.log'; fi)
 QEMUOPTS += -L ~/shared-git/jos/software/share/qemu
 IMAGES = $(OBJDIR)/kern/kernel.img
 QEMUOPTS += -smp $(CPUS)
-QEMUOPTS += -hdb $(OBJDIR)/fs/fs.img
+QEMUOPTS += -drive file=$(OBJDIR)/fs/fs.img,format=raw,if=ide,index=1
 IMAGES += $(OBJDIR)/fs/fs.img
-QEMUOPTS += -net user -net nic,model=e1000 -redir tcp:$(PORT7)::7 \
-	   -redir tcp:$(PORT80)::80 -redir udp:$(PORT7)::7 -net dump,file=qemu.pcap
+QEMUOPTS += -netdev user,id=user0,hostfwd=tcp::$(PORT7)-:7,hostfwd=tcp::$(PORT80)-:80,hostfwd=udp::$(PORT7)-:7 -device e1000,netdev=user0 -object filter-dump,id=f1,netdev=user0,file=qemu.pcap
 QEMUOPTS += -L ~/shared-git/jos/software/share/qemu
 QEMUOPTS += $(QEMUEXTRA)
 
