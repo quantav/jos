@@ -151,7 +151,7 @@ PORT7	:= $(shell expr $(GDBPORT) + 1)
 PORT80	:= $(shell expr $(GDBPORT) + 2)
 
 QEMUOPTS = -drive file=$(OBJDIR)/kern/kernel.img,format=raw,if=ide,index=0 -serial mon:stdio -gdb tcp::$(GDBPORT)
-QEMUOPTS += $(shell if $(QEMU) -nographic -help | grep -q '^-D '; then echo '-D qemu.log'; fi)
+QEMUOPTS += $(shell if env -u LD_LIBRARY_PATH $(QEMU) -nographic -help | grep -q '^-D '; then echo '-D qemu.log'; fi)
 QEMUOPTS += -L ~/shared-git/jos/software/share/qemu
 IMAGES = $(OBJDIR)/kern/kernel.img
 QEMUOPTS += -smp $(CPUS)
@@ -172,25 +172,25 @@ pre-qemu: .gdbinit
 	@rm -f qemu.pcap
 
 qemu: $(IMAGES) pre-qemu
-	$(QEMU) $(QEMUOPTS)
+	env -u LD_LIBRARY_PATH $(QEMU) $(QEMUOPTS)
 
 qemu-nox: $(IMAGES) pre-qemu
 	@echo "***"
 	@echo "*** Use Ctrl-a x to exit qemu"
 	@echo "***"
-	$(QEMU) -nographic $(QEMUOPTS)
+	env -u LD_LIBRARY_PATH $(QEMU) -nographic $(QEMUOPTS)
 
 qemu-gdb: $(IMAGES) pre-qemu
 	@echo "***"
 	@echo "*** Now run 'make gdb'." 1>&2
 	@echo "***"
-	$(QEMU) $(QEMUOPTS) -S
+	env -u LD_LIBRARY_PATH $(QEMU) $(QEMUOPTS) -S
 
 qemu-nox-gdb: $(IMAGES) pre-qemu
 	@echo "***"
 	@echo "*** Now run 'make gdb'." 1>&2
 	@echo "***"
-	$(QEMU) -nographic $(QEMUOPTS) -S
+	env -u LD_LIBRARY_PATH $(QEMU) -nographic $(QEMUOPTS) -S
 
 print-qemu:
 	@echo $(QEMU)
@@ -319,16 +319,16 @@ prep-%:
 	$(V)$(MAKE) "INIT_CFLAGS=${INIT_CFLAGS} -DTEST=`case $* in *_*) echo $*;; *) echo user_$*;; esac`" $(IMAGES)
 
 run-%-nox-gdb: prep-% pre-qemu
-	$(QEMU) -nographic $(QEMUOPTS) -S
+	env -u LD_LIBRARY_PATH $(QEMU) -nographic $(QEMUOPTS) -S
 
 run-%-gdb: prep-% pre-qemu
-	$(QEMU) $(QEMUOPTS) -S
+	env -u LD_LIBRARY_PATH $(QEMU) $(QEMUOPTS) -S
 
 run-%-nox: prep-% pre-qemu
-	$(QEMU) -nographic $(QEMUOPTS)
+	env -u LD_LIBRARY_PATH $(QEMU) -nographic $(QEMUOPTS)
 
 run-%: prep-% pre-qemu
-	$(QEMU) $(QEMUOPTS)
+	env -u LD_LIBRARY_PATH $(QEMU) $(QEMUOPTS)
 
 # For network connections
 which-ports:
